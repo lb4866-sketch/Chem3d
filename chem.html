@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>ChemiScope 3D</title>
+    <script src="https://3Dmol.org/build/3Dmol-min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            transition: background 0.4s, color 0.4s;
+            background: #ffffff; /* Initial static background */
+            color: #1b5e20;
+            position: relative; /* Needed for pseudo-element positioning */
+            overflow-x: hidden; /* Prevent scrollbar for particles */
+        }
+
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(30, 136, 229, 0.05); /* Very faint blue particles */
+            opacity: 0.7;
+            pointer-events: none; /* Allow interaction with the content */
+            animation: moveParticles 15s linear infinite;
+            background-image: radial-gradient(circle, rgba(30, 136, 229, 0.1) 1px, transparent 1px),
+                              radial-gradient(circle, rgba(139, 195, 74, 0.1) 2px, transparent 2px);
+            background-size: 20px 20px, 30px 30px;
+        }
+
+        @keyframes moveParticles {
+            0% {
+                background-position: 0 0, 0 0;
+            }
+            100% {
+                background-position: 20px 20px, 30px 30px;
+            }
+        }
+
+        body.dark {
+            background: #000000; /* Dark mode static background */
+            color: #e0f2f1;
+        }
+
+        body.dark::before {
+            background-color: rgba(179, 229, 252, 0.05); /* Very faint light blue particles */
+            background-image: radial-gradient(circle, rgba(179, 229, 252, 0.1) 1px, transparent 1px),
+                              radial-gradient(circle, rgba(178, 223, 219, 0.1) 2px, transparent 2px);
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 20px 10px;
+            background-color: #1b5e20;
+            color: white;
+        }
+
+        header h1 {
+            margin-bottom: 0;
+        }
+
+        header .about-text {
+            margin-top: 10px;
+            font-size: 1.1em;
+        }
+
+        .toggle-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background-color: #2e7d32;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .toggle-btn:hover,
+        .start-btn:hover,
+        button.load:hover,
+        .export-buttons button:hover,
+        button.quiz-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+
+        .start-btn {
+            display: block;
+            margin: 30px auto;
+            padding: 14px 30px;
+            background-color: #43a047;
+            color: white;
+            border: none;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        #viewer-section {
+            padding: 50px 20px;
+        }
+
+        #input-area {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            padding: 12px;
+            width: 300px;
+            font-size: 16px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button.load, button.quiz-btn {
+            padding: 12px 22px;
+            font-size: 16px;
+            margin-left: 10px;
+            cursor: pointer;
+            background-color: #43a047;
+            color: white;
+            border: none;
+            border-radius: 6px;
+        }
+
+        #viewer {
+            width: 100%;
+            max-width: 800px;
+            height: 500px;
+            border: 2px solid #a5d6a7;
+            border-radius: 12px;
+            margin: 0 auto;
+            background-color: white;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #compoundDetails {
+            max-width: 800px;
+            margin: 20px auto;
+            font-size: 1.1em;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .export-buttons {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .export-buttons button {
+            padding: 10px 20px;
+            margin: 5px;
+            background-color: #2e7d32;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .team-section {
+            background: linear-gradient(to right, #e0f2f1, #f1f8e9);
+            padding: 60px 20px;
+            text-align: center;
+        }
+
+        .team-section h2 {
+            font-size: 2em;
+            color: #1b5e20;
+            margin-bottom: 40px;
+        }
+
+        .team-cards {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+
+        .team-card {
+            background-color: white;
+            border: 2px solid #a5d6a7;
+            border-radius: 12px;
+            padding: 20px;
+            width: 200px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .team-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        .team-card img {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 15px;
+        }
+
+        .team-card h3 {
+            color: #2e7d32;
+            font-size: 1.1em;
+        }
+
+        .sad-emoji {
+            font-size: 2em;
+            color: #f44336;
+            animation: glowPulse 2s ease-in-out infinite;
+            text-align: center;
+        }
+
+        @keyframes glowPulse {
+            0%, 100% {
+                text-shadow: 0 0 10px #ff1744, 0 0 20px #ff5252, 0 0 30px #ff1744;
+            }
+            50% {
+                text-shadow: 0 0 20px #ff1744, 0 0 30px #ff5252, 0 0 40px #ff1744;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="toggle-btn" onclick="toggleDarkMode()">Toggle Dark Mode</button>
+
+    <header>
+        <h1>ChemiScope 3D</h1>
+        <h2>Welcome</h2>
+        <p class="about-text">Explore 3D and 2D chemical compound structures with informative insights into their nature and practical uses in a beautifully styled, interactive viewer.</p>
+    </header>
+
+    <button class="start-btn" onclick="document.getElementById('viewer-section').scrollIntoView({behavior: 'smooth'})">Let's Start</button>
+
+    <section id="viewer-section">
+        <div id="input-area">
+            <h2>Search Compound</h2>
+            <input type="text" id="compoundInput" placeholder="e.g. benzene, NaCl, caffeine" />
+            <button class="load" onclick="loadFromPubChem()">Load Structure</button>
+            <button class="load" onclick="loadRandomCompound()">Random Compound</button>
+            <button class="quiz-btn" onclick="window.location.href='chemgame.html'">Play Quiz</button>
+        </div>
+
+        <div id="viewer"></div>
+        <div id="compoundDetails"></div>
+
+        <div class="export-buttons">
+            <button onclick="downloadAsImage()">Download as PNG</button>
+            <button onclick="window.print()">Print Page</button>
+        </div>
+    </section>
+
+    <section class="team-section">
+        <h2>Meet Our Team</h2>
+        <div class="team-cards">
+            <div class="team-card">
+                <img src="C:\Users\ThisPc\OneDrive\Pictures/loki.jpg" alt="B Lokesh">
+                <h3>B Lokesh</h3>
+            </div>
+            <div class="team-card">
+                <img src="https://via.placeholder.com/120" alt="B Chethan">
+                <h3>B Chethan</h3>
+            </div>
+            <div class="team-card">
+                <img src="https://via.placeholder.com/120" alt="B Nikhil">
+                <h3>B Nikhil</h3>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        function toggleDarkMode() {
+            document.body.classList.toggle("dark");
+        }
+
+        function loadRandomCompound() {
+            const veryLargeRandomList = [
+                "methane", "ethane", "propane", "butane", "pentane", "hexane", "heptane", "octane", "nonane", "decane",
+                "methanol", "ethanol", "propanol", "butanol", "pentanol", "hexanol", "phenol", "glycerol", "ethylene glycol", "isopropanol",
+                "formaldehyde", "acetaldehyde", "propanal", "butanal", "acetone", "butanone", "propanone", "2-pentanone", "cyclohexanone", "benzaldehyde",
+                "formic acid", "acetic acid", "propanoic acid", "butanoic acid", "benzoic acid", "citric acid", "tartaric acid", "malic acid", "lactic acid", "oxalic acid",
+                "glucose", "fructose", "sucrose", "maltose", "lactose", "cellulose", "starch", "glycogen", "ribose", "deoxyribose",
+                "urea", "alanine", "glycine", "serine", "cysteine", "valine", "leucine", "isoleucine", "proline", "phenylalanine",
+                "tyrosine", "tryptophan", "lysine", "arginine", "histidine", "aspartic acid", "glutamic acid", "asparagine", "glutamine", "methionine",
+                "aspirin", "caffeine", "penicillin", "ibuprofen", "naproxen", "paracetamol", "amoxicillin", "dopamine", "serotonin", "histamine",
+                "adrenaline", "noradrenaline", "insulin", "hemoglobin", "chlorophyll", "cholesterol", "testosterone", "estradiol", "progesterone", "cortisol",
+                "water", "sodium chloride", "potassium chloride", "calcium carbonate", "sodium bicarbonate", "sulfuric acid", "nitric acid", "hydrochloric acid", "ammonia", "sodium hydroxide",
+                "benzene", "toluene", "xylene", "cyclohexane", "naphthalene", "anthracene", "styrene", "pyridine", "furan", "thiophene"
+            ];
+            const randomName = veryLargeRandomList[Math.floor(Math.random() * veryLargeRandomList.length)];
+            document.getElementById("compoundInput").value = randomName;
+            loadFromPubChem();
+        }
+
+        async function loadFromPubChem() {
+            const name = document.getElementById('compoundInput').value.trim();
+            const viewerDiv = document.getElementById('viewer');
+            const detailsDiv = document.getElementById('compoundDetails');
+
+            detailsDiv.innerHTML = `Loading "${name}"...`;
+            viewerDiv.innerHTML = '';
+
+            try {
+                const cidRes = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${name}/cids/JSON`);
+                const cidData = await cidRes.json();
+                if (!cidData || !cidData.IdentifierList || !cidData.IdentifierList.CID || cidData.IdentifierList.CID.length === 0) {
+                    viewerDiv.innerHTML = `
+                        <div class="sad-emoji">
+                            <br>
+                            <p style="font-size: 1.2em;"> Sorry this 3d model was not available </p>
+                        </div>
+                    `;
+                    detailsDiv.innerHTML = `<strong>Name:</strong> ${name}<br><em>Compound not found.</em>`;
+                    return;
+                }
+                const cid = cidData.IdentifierList.CID[0];
+
+                const infoRes = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${cid}/JSON`);
+                const infoData = await infoRes.json();
+                const props = infoData.PC_Compounds[0].props;
+
+                const getProp = (label) => {
+                    const prop = props.find(p => p.urn.label === label);
+                    return prop ? (prop.value.sval || prop.value.fval || "N/A") : "N/A";
+                };
+
+                const molecularFormula = getProp("Molecular Formula");
+                const molecularWeight = getProp("Molecular Weight");
+                const iupac = getProp("IUPAC Name");
+                const uses = getProp("Summary") || "Used in various applications.";
+
+                const sdfRes = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${cid}/record/SDF/?record_type=3d`);
+                const sdf = await sdfRes.text();
+
+                const viewer = $3Dmol.createViewer(viewerDiv, { backgroundColor: 'white' });
+                viewer.addModel(sdf, "sdf");
+                viewer.setStyle({}, { stick: {}, sphere: { scale: 0.3 } });
+                viewer.zoomTo();
+                viewer.render();
+
+                detailsDiv.innerHTML = `
+                    <strong>Name:</strong> ${name}<br>
+                    <strong>Formula:</strong> ${molecularFormula}<br>
+                    <strong>Weight:</strong> ${molecularWeight}<br>
+                    <strong>IUPAC:</strong> ${iupac}<br>
+                    <strong>Uses:</strong> ${uses}<br>
+                `;
+            } catch (err) {
+                viewerDiv.innerHTML = `
+                    <div class="sad-emoji">
+                        <br>
+                        <p style="font-size: 1.2em;">Sorry, there is no 3D structure available at our end for this compound.</p>
+                    </div>
+                `;
+                detailsDiv.innerHTML = `<strong>Name:</strong> ${name}<br><em>Structure unavailable.</em>`;
+                console.error("Error loading from PubChem:", err);
+            }
+        }
+
+        function downloadAsImage() {
+            html2canvas(document.getElementById("viewer")).then(canvas => {
+                const link = document.createElement("a");
+                link.download = "compound_viewer.png";
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+    </script>
+</body>
+</html>
